@@ -14,7 +14,7 @@ struct ContentView: View {
     @State private var showingShare = false
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 Section("Thiết bị") {
                     row("Model", report.model)
