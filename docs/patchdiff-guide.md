@@ -2,6 +2,24 @@
 
 Mục tiêu: tìm thay đổi trong CoreTrust giữa bản còn bug và bản đã vá, hoặc giữa 27.0 và 27.0.1.
 
+## 0. Diff xnu source trước (nhanh, không cần IPSW)
+
+Phần parse superblob/CodeDirectory/cs_blob nằm trong xnu **open source**:
+
+- Tag map: `xnu-12377.x` = iOS 26.x. iOS 27 dùng branch mới hơn (kiểm tra tags mới nhất trên github.com/apple-oss-distributions/xnu/tags).
+- File trọng tâm: `bsd/kern/kern_cs.c`, `EXTERNAL_HEADERS/coretrust/CTEvaluate.h`, và mọi file match `cs_blobs`, `cs_validate`, `ubc_cs`.
+
+Cách diff không cần git:
+
+```powershell
+Invoke-WebRequest 'https://github.com/apple-oss-distributions/xnu/archive/refs/tags/xnu-12377.1.9.tar.gz' -OutFile xnu-old.tar.gz
+Invoke-WebRequest 'https://github.com/apple-oss-distributions/xnu/archive/refs/tags/xnu-12377.121.6.tar.gz' -OutFile xnu-new.tar.gz
+tar -xzf xnu-old.tar.gz; tar -xzf xnu-new.tar.gz
+# rồi diff các file cs-* giữa 2 cây source
+```
+
+Security fix trong cs code giữa 2 tag = gợi ý bug vừa được vá → tìm biến thể còn sót trên 27.0.1.
+
 ## 1. Lấy binary CoreTrust
 
 CoreTrust nằm trong kernelcache (kext `com.apple.CoreTrust` / code signature validation). Cách lấy:
