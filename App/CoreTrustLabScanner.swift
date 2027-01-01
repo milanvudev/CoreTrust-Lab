@@ -84,7 +84,7 @@ struct DiagnosticReport: Codable {
     static func make() -> DiagnosticReport {
         var system = utsname()
         uname(&system)
-        let machine = withUnsafePointer(to: &system.machine) {
+        let machine = withUnsafePointer(to: system.machine) {
             $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: system.machine)) {
                 String(cString: $0)
             }
