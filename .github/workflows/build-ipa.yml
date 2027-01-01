@@ -34,3 +34,5 @@ jobs:
           name: CoreTrustLabScanner-unsigned-IPA
           path: CoreTrustLabScanner-unsigned.ipa
           retention-days: 14
+
+# Build workflow revision: trigger a fresh run.
