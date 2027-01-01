@@ -76,3 +76,8 @@ No working CoreTrust signature-validation bypass for iOS 27.0.1 on A14 is establ
 ## License
 
 MIT for original code and documentation. Apple firmware and third-party tools remain subject to their respective licenses.
+
+
+## iOS diagnostic app
+
+A sandboxed iOS diagnostic app can be built from `.github/workflows/build-ipa.yml`. It reports basic device and app metadata only; it cannot inspect the protected system CoreTrust binary or prove a signature-validation vulnerability. The workflow produces an unsigned IPA artifact that must be signed before installation on a stock iPhone.
