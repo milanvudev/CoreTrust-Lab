@@ -1,0 +1,73 @@
+name: CoreTrust firmware extraction
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: iOS version
+        required: true
+        default: "27.0.1"
+      build:
+        description: Apple build identifier
+        required: true
+        default: "24A446"
+  push:
+    paths:
+      - ".github/workflows/coretrust-firmware.yml"
+      - "analyzer/firmware_inventory.py"
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      DEVICE: iPhone13,4
+      IOS_VERSION: ${{ inputs.version || '27.0.1' }}
+      IOS_BUILD: ${{ inputs.build || '24A446' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ipsw
+        run: |
+          brew install blacktop/tap/ipsw
+          ipsw version
+      - name: Resolve exact IPSW URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipsw download appledb --os iOS --device "$DEVICE" --build "$IOS_BUILD" --release --urls > urls.txt
+          URL="$(grep -Eo 'https://[^[:space:]]+\.ipsw' urls.txt | head -n 1)"
+          test -n "$URL" || { cat urls.txt; echo "No IPSW URL for requested build/device"; exit 1; }
+          echo "IPSW_URL=$URL" >> "$GITHUB_ENV"
+          echo "Resolved URL for $DEVICE build $IOS_BUILD"
+      - name: Verify firmware metadata
+        run: |
+          set -euo pipefail
+          ipsw info --remote "$IPSW_URL" | tee firmware-info.txt
+          grep -F "$IOS_BUILD" firmware-info.txt
+          grep -F "$DEVICE" firmware-info.txt
+      - name: Extract CoreTrust-named filesystem files
+        run: |
+          set -euo pipefail
+          mkdir -p extracted
+          ipsw extract --remote --files --ranged --device "$DEVICE" \
+            --pattern '.*[Cc]ore[Tt]rust.*' --output extracted "$IPSW_URL" 2>&1 | tee extraction.log
+          find extracted -type f -print
+          test -n "$(find extracted -type f -print -quit)"
+      - name: Inventory extracted binaries
+        run: |
+          python3 analyzer/firmware_inventory.py extracted report/coretrust-inventory.json
+          cat report/coretrust-inventory.json
+      - name: Upload research artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoreTrust-iPhone13,4-${{ inputs.build || '24A446' }}
+          path: |
+            extracted/
+            report/
+            firmware-info.txt
+            extraction.log
+          if-no-files-found: warn
+          retention-days: 14
