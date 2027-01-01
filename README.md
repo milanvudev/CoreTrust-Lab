@@ -1,32 +1,78 @@
 # CoreTrust-Lab
 
-Nghiên cứu CoreTrust / code-signing trên iOS 26–27 cho thiết bị của chính bạn.
+**CoreTrust vulnerability research for iOS 27 — iPhone 12 Pro Max (A14 Bionic).**
 
-Phạm vi: phân tích, patch-diff, và kiểm chứng giả thuyết trên máy thật. Repo này **không** chứa exploit payload hay bypass hoàn chỉnh; nó là nơi tập hợp ghi chú, công cụ phân tích và contract để tích hợp một bypass mới vào `MilTroll27` khi có PoC.
+| Target | Value |
+|---|---|
+| Device | iPhone 12 Pro Max |
+| ProductType | `iPhone13,4` |
+| SoC | A14 Bionic |
+| Initial OS target | iOS 27.0.1 |
+| Initial build target | `24A446` |
 
-## Trạng thái hiện tại (2027-01)
+> Research status: this repository provides extraction, static triage, binary comparison and audit scaffolding. It does not claim that a CoreTrust bypass exists. A crash, string difference or changed instruction is not by itself a vulnerability.
 
-| Bug | Loại | Trạng thái trên iOS 27.0.1 |
-| --- | --- | --- |
-| CVE-2022-26766 | CoreTrust root certificate validation | Đã vá từ lâu |
-| CVE-2023-41991 | CoreTrust multiple signers (CMS SignerInfo) | Đã vá từ iOS 16.7 / 17.0.1 |
-| CVE-2026-43813 | CloudAttestation code-signing enforcement | Không phải CoreTrust/entitlements, không đủ cho TrollStore |
+## Research objectives
 
-Chưa có bug CoreTrust public nào cho iOS 26/27 tính đến thời điểm này.
+- Extract the correct CoreTrust component from verified IPSWs.
+- Inventory Mach-O metadata, hashes and printable strings.
+- Compare builds without discarding immediate operands or instruction changes.
+- Audit CMS, signer, certificate-chain, CDHash and entitlement validation paths.
+- Maintain reproducible evidence and distinguish observations from hypotheses.
+- Run non-destructive parser tests against locally generated test inputs.
 
 ## Layout
 
-- `docs/known-bugs.md` — bảng bug đã biết, version vá, ghi chú.
-- `docs/patchdiff-guide.md` — cách lấy CoreTrust từ IPSW và diff giữa các bản iOS.
-- `tools/README.md` — contract cho signer mới (tương thích `fastPathSign`).
-- `notes/` — ghi chú thử nghiệm trên thiết bị (build number, kết quả, log).
+```text
+.
+├── analyzer/          # static component inventory and binary comparison
+├── auditors/          # audit checklists and structured review helpers
+├── docs/              # methodology, attack surface and finding templates
+├── tests/             # unit tests
+├── .github/workflows/ # CI
+└── README.md
+```
 
-## Cách dùng khi có PoC
+## Setup
 
-1. Viết signer mới tương thích CLI: `<signer> --entitlements <entitlements.plist> <binary>`.
-2. Build thử: `FAST_PATH_SIGN=/path/to/signer make build_trollinstallerx` (hoặc `TARGET_CODESIGN=/path/to/signer` cho các target Theos).
-3. Test trên máy thật, ghi build number (`kern.osversion`) và kết quả vào `notes/`.
+Python 3.10+:
 
-## Pháp lý / đạo đức
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
 
-Chỉ nghiên cứu trên thiết bị và tài khoản của bạn. Không phát tán bypass để cài phần mềm trái phép.
+Optional tools for deeper local analysis: `ipsw`, `file`, `llvm-objdump`, `llvm-readobj`, and an ARM64-capable disassembler. Pin and record tool versions in reports.
+
+## Workflow
+
+1. Obtain an IPSW from a trusted source.
+2. Verify its product identifier is `iPhone13,4`; do not substitute iPhone13,3.
+3. Record the IPSW SHA-256, version, build and extraction-tool version.
+4. Extract the actual CoreTrust Mach-O/kext component.
+5. Run the inventory and comparison tools.
+6. Map relevant functions and review ARM64 control flow, bounds checks and error paths.
+7. Audit validation boundaries using the checklists in `auditors/`.
+8. Reproduce any suspected defect with a minimal, non-destructive test and preserve logs.
+9. Report impact only after the security property violation is demonstrated.
+
+## Evidence labels
+
+- **OBSERVED** — directly measured and reproducible output.
+- **HYPOTHESIS** — a plausible explanation awaiting validation.
+- **CONFIRMED** — independently reproducible defect with demonstrated security impact.
+- **NOT REPRODUCED** — the stated test did not reproduce the issue under recorded conditions.
+
+## Safety and scope
+
+Only analyze firmware and devices you own or are authorized to assess. This project intentionally excludes automated signature-bypass payloads, exploit-chain assembly, persistence and deployment against third-party devices. It is suitable for static research, controlled parser testing and responsible vulnerability reporting.
+
+## Current conclusion
+
+No working CoreTrust signature-validation bypass for iOS 27.0.1 on A14 is established by this repository. Findings must be backed by exact build identifiers, artifact hashes, function-level evidence and reproducible tests.
+
+## License
+
+MIT for original code and documentation. Apple firmware and third-party tools remain subject to their respective licenses.
