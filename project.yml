@@ -1,0 +1,21 @@
+name: CoreTrustLabScanner
+options:
+  bundleIdPrefix: dev.milanvu
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  CoreTrustLabScanner:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.milanvu.coretrustlabscanner
+        PRODUCT_NAME: CoreTrust Lab Scanner
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "CT Lab"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        CODE_SIGNING_ALLOWED: NO
