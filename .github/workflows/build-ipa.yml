@@ -6,11 +6,16 @@ on:
       - "App/**"
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
+
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -29,10 +34,9 @@ jobs:
           mkdir -p Payload
           cp -R "build/CoreTrust Lab Scanner.app" Payload/
           /usr/bin/zip -qry CoreTrustLabScanner-unsigned.ipa Payload
+          test -s CoreTrustLabScanner-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: CoreTrustLabScanner-unsigned-IPA
           path: CoreTrustLabScanner-unsigned.ipa
           retention-days: 14
-
-# Build workflow revision: trigger a fresh run.
